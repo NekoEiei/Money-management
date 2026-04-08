@@ -1,0 +1,9 @@
+{
+  "/api/recurring/[id]/route": "app/api/recurring/[id]/route.js",
+  "/api/dashboard/route": "app/api/dashboard/route.js",
+  "/api/goals/route": "app/api/goals/route.js",
+  "/(auth)/login/page": "app/(auth)/login/page.js",
+  "/(dashboard)/dashboard/page": "app/(dashboard)/dashboard/page.js",
+  "/(dashboard)/transactions/page": "app/(dashboard)/transactions/page.js",
+  "/(dashboard)/recurring/page": "app/(dashboard)/recurring/page.js"
+}
