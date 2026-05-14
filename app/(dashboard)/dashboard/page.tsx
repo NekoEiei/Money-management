@@ -11,24 +11,28 @@ import BudgetIndicator from '@/components/BudgetIndicator'
 import GoalModal from '@/components/GoalModal'
 import BudgetModal from '@/components/BudgetModal'
 import LucideIcon from '@/components/LucideIcon'
-import { Plus, Target, WalletCards, Repeat, ArrowRight } from 'lucide-react'
+import { Plus, Target, WalletCards, Repeat, ArrowRight, Download, CreditCard } from 'lucide-react'
+import AccountCard from '@/components/AccountCard'
+import NotificationBell from '@/components/NotificationBell'
+import type {
+  DashboardData,
+  RecurringTransaction,
+  SavingGoal,
+  BudgetWithProgress,
+  AccountWithBalance,
+} from '@/types'
 
 export default function DashboardPage() {
-  const [data, setData] = useState<any>(null)
+  const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [isGoalModalOpen, setIsGoalModalOpen] = useState(false)
   const [isBudgetModalOpen, setIsBudgetModalOpen] = useState(false)
 
   const fetchDashboardData = () => {
-    // Process recurring transactions first
-    fetch('/api/recurring/process', { method: 'POST' })
-      .then(() => {
-        // Then fetch dashboard data
-        return fetch('/api/dashboard')
-      })
+    fetch('/api/dashboard')
       .then(res => res.json())
-      .then(result => {
-        if (!result.error) {
+      .then((result: DashboardData | { error: string }) => {
+        if (!('error' in result)) {
           setData(result)
         }
         setLoading(false)
@@ -42,8 +46,8 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="page-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
-        <span className="spinner" style={{ width: '40px', height: '40px' }}></span>
+      <div className="page-container page-loading">
+        <span className="spinner spinner-lg"></span>
       </div>
     )
   }
@@ -52,57 +56,73 @@ export default function DashboardPage() {
 
   return (
     <div className="page-container">
-      <header className="page-header">
-        <h1 className="page-title">Dashboard</h1>
-        <p className="page-subtitle">ภาพรวมการเงินของคุณในเดือนนี้</p>
+      <header className="page-header page-header-row">
+        <div>
+          <h1 className="page-title">Dashboard</h1>
+          <p className="page-subtitle">ภาพรวมการเงินของคุณในเดือนนี้</p>
+        </div>
+        <div className="page-header-actions">
+          <NotificationBell />
+          <a
+            href={`/api/export?month=${new Date().toISOString().slice(0, 7)}`}
+            className="btn btn-ghost"
+            download
+          >
+            <Download size={16} />
+            <span>Export CSV</span>
+          </a>
+        </div>
       </header>
 
+      {data.accounts && data.accounts.length > 0 && (
+        <section className="dashboard-accounts">
+          <div className="card-section-header">
+            <h2 className="chart-card-title card-section-title">
+              <CreditCard size={18} />
+              บัญชีของคุณ
+            </h2>
+            <Link href="/accounts" className="btn btn-ghost btn-sm" title="จัดการบัญชี">
+              <ArrowRight size={16} />
+            </Link>
+          </div>
+          <div className="accounts-grid accounts-grid-compact">
+            {data.accounts.map((a: AccountWithBalance) => (
+              <AccountCard key={a.id} {...a} />
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="summary-grid">
-        <SummaryCard 
-          title="รายรับรวม" 
-          amount={data.summary.income} 
-          type="income" 
-          icon="TrendingUp" 
-        />
-        <SummaryCard 
-          title="รายจ่ายรวม" 
-          amount={data.summary.expense} 
-          type="expense" 
-          icon="TrendingDown" 
-        />
-        <SummaryCard 
-          title="เงินคงเหลือ" 
-          amount={data.summary.balance} 
-          type="balance" 
-          icon="Wallet" 
-        />
+        <SummaryCard title="รายรับรวม" amount={data.summary.income} type="income" icon="TrendingUp" />
+        <SummaryCard title="รายจ่ายรวม" amount={data.summary.expense} type="expense" icon="TrendingDown" />
+        <SummaryCard title="เงินคงเหลือ" amount={data.summary.balance} type="balance" icon="Wallet" />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1.5rem', marginBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <div className="dashboard-grid">
+        <div className="dashboard-col">
           <div className="chart-grid" style={{ marginBottom: 0 }}>
             <DonutChart data={data.expensesByCategory} />
             <MonthlyTrendChart data={data.trend} />
           </div>
-          
-          <div className="card" style={{ padding: '0' }}>
-            <div style={{ padding: '1.5rem 1.5rem 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+
+          <div className="card card-flush">
+            <div className="card-flush-header">
               <h2 className="chart-card-title">ธุรกรรมล่าสุด</h2>
             </div>
             <TransactionTable transactions={data.recent} />
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          {/* Saving Goals Section */}
-          <div className="card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <h2 className="chart-card-title" style={{ marginBottom: 0 }}>
-                <Target size={18} style={{ marginRight: '8px' }} />
+        <div className="dashboard-col">
+          <section className="card">
+            <div className="card-section-header">
+              <h2 className="chart-card-title card-section-title">
+                <Target size={18} />
                 Saving Goals
               </h2>
-              <button 
-                className="btn btn-ghost btn-sm" 
+              <button
+                className="btn btn-ghost btn-sm"
                 title="Add Goal"
                 onClick={() => setIsGoalModalOpen(true)}
               >
@@ -110,25 +130,22 @@ export default function DashboardPage() {
               </button>
             </div>
             {data.goals.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '1rem', color: 'var(--color-text-dim)', fontSize: '0.8rem' }}>
-                ยังไม่มีเป้าหมายการออม
-              </div>
+              <div className="empty-hint">ยังไม่มีเป้าหมายการออม</div>
             ) : (
-              data.goals.map((goal: any) => (
+              data.goals.map((goal: SavingGoal) => (
                 <SavingGoalCard key={goal.id} {...goal} onUpdate={fetchDashboardData} />
               ))
             )}
-          </div>
+          </section>
 
-          {/* Budgets Section */}
-          <div className="card">
-             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <h2 className="chart-card-title" style={{ marginBottom: 0 }}>
-                <WalletCards size={18} style={{ marginRight: '8px' }} />
+          <section className="card">
+            <div className="card-section-header">
+              <h2 className="chart-card-title card-section-title">
+                <WalletCards size={18} />
                 Budgets
               </h2>
-              <button 
-                className="btn btn-ghost btn-sm" 
+              <button
+                className="btn btn-ghost btn-sm"
                 title="Manage Budgets"
                 onClick={() => setIsBudgetModalOpen(true)}
               >
@@ -136,64 +153,64 @@ export default function DashboardPage() {
               </button>
             </div>
             {data.budgets.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '1rem', color: 'var(--color-text-dim)', fontSize: '0.8rem' }}>
-                ยังไม่ได้ตั้งงบประมาณ
-              </div>
+              <div className="empty-hint">ยังไม่ได้ตั้งงบประมาณ</div>
             ) : (
-              data.budgets.map((budget: any) => (
+              data.budgets.map((budget: BudgetWithProgress) => (
                 <BudgetIndicator key={budget.category_id} {...budget} />
               ))
             )}
-          </div>
+          </section>
 
-          {/* Upcoming Recurring Payments */}
-          <div className="card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <h2 className="chart-card-title" style={{ marginBottom: 0 }}>
-                <Repeat size={18} style={{ marginRight: '8px' }} />
+          <section className="card">
+            <div className="card-section-header">
+              <h2 className="chart-card-title card-section-title">
+                <Repeat size={18} />
                 Upcoming Payments
               </h2>
               <Link href="/recurring" className="btn btn-ghost btn-sm" title="View All">
                 <ArrowRight size={16} />
               </Link>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div className="recurring-list">
               {data.recurring.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '1rem', color: 'var(--color-text-dim)', fontSize: '0.8rem' }}>
-                  ไม่มีรายการเร็วๆ นี้
-                </div>
+                <div className="empty-hint">ไม่มีรายการเร็วๆ นี้</div>
               ) : (
-                data.recurring.map((item: any) => (
-                  <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.5rem', borderRadius: 'var(--radius-sm)', background: 'var(--color-neon-purple-dim)' }}>
-                    <div className="badge badge-expense" style={{ padding: '6px' }}>
-                      <LucideIcon name={item.category_icon} size={14} />
+                data.recurring.map((item: RecurringTransaction) => (
+                  <div key={item.id} className="recurring-item">
+                    <div className="badge badge-expense recurring-item-icon">
+                      <LucideIcon name={item.category_icon || 'Package'} size={14} />
                     </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div className="recurring-item-body">
+                      <div className="recurring-item-title">
                         {item.description || item.category_name}
                       </div>
-                      <div style={{ fontSize: '0.7rem', color: 'var(--color-text-dim)', display: 'flex', justifyContent: 'space-between' }}>
+                      <div className="recurring-item-meta">
                         <span>{item.frequency}</span>
-                        <span>{new Date(item.next_date).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}</span>
+                        <span>
+                          {new Date(item.next_date).toLocaleDateString('th-TH', {
+                            day: 'numeric',
+                            month: 'short',
+                          })}
+                        </span>
                       </div>
                     </div>
                   </div>
                 ))
               )}
             </div>
-          </div>
+          </section>
         </div>
       </div>
 
-      <GoalModal 
-        isOpen={isGoalModalOpen} 
-        onClose={() => setIsGoalModalOpen(false)} 
-        onSuccess={fetchDashboardData} 
+      <GoalModal
+        isOpen={isGoalModalOpen}
+        onClose={() => setIsGoalModalOpen(false)}
+        onSuccess={fetchDashboardData}
       />
-      <BudgetModal 
-        isOpen={isBudgetModalOpen} 
-        onClose={() => setIsBudgetModalOpen(false)} 
-        onSuccess={fetchDashboardData} 
+      <BudgetModal
+        isOpen={isBudgetModalOpen}
+        onClose={() => setIsBudgetModalOpen(false)}
+        onSuccess={fetchDashboardData}
       />
     </div>
   )

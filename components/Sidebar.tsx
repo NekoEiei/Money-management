@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import * as Icons from 'lucide-react'
-import { LayoutDashboard, ReceiptText, LogOut, Wallet, Repeat } from 'lucide-react'
+import { LayoutDashboard, ReceiptText, LogOut, Wallet, Repeat, CreditCard, Settings } from 'lucide-react'
 
 export default function Sidebar() {
   const pathname = usePathname()
@@ -35,19 +35,33 @@ export default function Sidebar() {
           <LayoutDashboard size={18} className="nav-icon" />
           <span>Dashboard</span>
         </Link>
-        <Link 
-          href="/transactions" 
+        <Link
+          href="/transactions"
           className={`nav-item ${pathname === '/transactions' ? 'active' : ''}`}
         >
           <ReceiptText size={18} className="nav-icon" />
           <span>Transactions</span>
         </Link>
-        <Link 
-          href="/recurring" 
+        <Link
+          href="/accounts"
+          className={`nav-item ${pathname === '/accounts' ? 'active' : ''}`}
+        >
+          <CreditCard size={18} className="nav-icon" />
+          <span>Accounts</span>
+        </Link>
+        <Link
+          href="/recurring"
           className={`nav-item ${pathname === '/recurring' ? 'active' : ''}`}
         >
           <Repeat size={18} className="nav-icon" />
           <span>Recurring</span>
+        </Link>
+        <Link
+          href="/settings"
+          className={`nav-item ${pathname === '/settings' ? 'active' : ''}`}
+        >
+          <Settings size={18} className="nav-icon" />
+          <span>Settings</span>
         </Link>
       </nav>
 

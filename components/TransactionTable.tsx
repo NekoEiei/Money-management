@@ -1,15 +1,5 @@
 import LucideIcon from './LucideIcon'
-
-interface Transaction {
-  id: number
-  type: 'income' | 'expense'
-  amount: number
-  description: string
-  transaction_date: string
-  category_name: string
-  category_icon: string
-  category_color: string
-}
+import type { Transaction } from '@/types'
 
 interface TransactionTableProps {
   transactions: Transaction[]
@@ -57,8 +47,8 @@ export default function TransactionTable({ transactions, loading = false }: Tran
                 </span>
               </td>
               <td>
-                <span className={`badge badge-${t.type}`} style={{ color: t.category_color, backgroundColor: `${t.category_color}15`, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <LucideIcon name={t.category_icon} size={14} />
+                <span className={`badge badge-${t.type}`} style={{ color: t.category_color ?? undefined, backgroundColor: t.category_color ? `${t.category_color}15` : undefined, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <LucideIcon name={t.category_icon || 'Package'} size={14} />
                   {t.category_name || 'อื่นๆ'}
                 </span>
               </td>
